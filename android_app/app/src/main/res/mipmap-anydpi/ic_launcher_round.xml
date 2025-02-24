@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white"/>
+    <foreground>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M44,54C44,48.48 48.48,44 54,44C59.52,44 64,48.48 64,54C64,59.52 59.52,64 54,64C48.48,64 44,59.52 44,54Z"/>
+        </vector>
+    </foreground>
+</adaptive-icon>
