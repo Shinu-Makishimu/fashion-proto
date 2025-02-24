@@ -1,54 +1,67 @@
-# Fashion App - Capsule Wardrobe Creator
+# Fashion App
 
-A smart fashion application that helps users create personalized capsule wardrobes by combining their existing clothes with recommended pieces from various retailers.
+A modern fashion recommendation app built with Android (Jetpack Compose) and FastAPI.
 
-## Features (Planned)
+## Features
 
-- User wardrobe management
-- Style preference selection (swipe mechanism)
-- Body type and size profiling
-- Color palette analysis
-- Outfit recommendations
-- Integration with online retailers (ZARA, H&M, Amazon)
-- Capsule wardrobe creation
+- Multi-step registration process
+- User profile creation with:
+  - Physical characteristics
+  - Body type selection
+  - Style preferences
+  - Style exclusions
+- Modern Material Design 3 UI
+- Responsive and user-friendly interface
 
 ## Tech Stack
 
-### Backend
-- Python 3.9+
-- FastAPI
-- SQLite
-- SQLAlchemy
-
-### Mobile App
-- Android (Kotlin)
+### Android App
+- Kotlin
 - Jetpack Compose
+- Material Design 3
+- ViewModel
+- Navigation Component
 
-## Setup
+### Backend
+- FastAPI
+- SQLAlchemy
+- PostgreSQL
 
-1. Install Python dependencies:
-```bash
-pip install -r requirements.txt
-```
+## Getting Started
 
-2. Run the backend server:
-```bash
-uvicorn app.main:app --reload
-```
+### Prerequisites
+- Android Studio Arctic Fox or newer
+- Python 3.8+
+- JDK 17
+
+### Running the Android App
+1. Open the project in Android Studio
+2. Sync Gradle files
+3. Run the app on an emulator or physical device
+
+### Running the Backend
+1. Navigate to the backend directory
+2. Install dependencies: `pip install -r requirements.txt`
+3. Run the server: `uvicorn main:app --reload`
 
 ## Project Structure
 
 ```
-fashion_app_proto/
-├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── database.py
-│   ├── models/
-│   ├── schemas/
-│   ├── routers/
-│   └── services/
-├── tests/
-├── requirements.txt
-└── README.md
+├── android_app/          # Android application
+│   ├── app/
+│   │   ├── src/
+│   │   │   ├── main/
+│   │   │   │   ├── java/
+│   │   │   │   └── res/
+│   │   │   ├── test/
+│   │   │   └── androidTest/
+│   │   └── build.gradle.kts
+│   └── build.gradle.kts
+│
+└── backend/             # FastAPI backend
+    ├── app/
+    │   ├── models/
+    │   ├── routers/
+    │   └── main.py
+    └── requirements.txt
 ```
