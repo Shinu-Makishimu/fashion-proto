@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Enum, JSON
+from sqlalchemy import Column, Integer, String, Float, Enum, JSON, Boolean
 from ..database import Base
 import enum
 
@@ -63,3 +63,6 @@ class User(Base):
     # Exclusions and preferences
     excluded_styles = Column(JSON)  # List of excluded clothing types
     excluded_colors = Column(JSON)  # List of excluded colors/prints/textures
+
+    # Registration status
+    registration_complete = Column(Boolean, default=False)

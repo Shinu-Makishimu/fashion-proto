@@ -25,12 +25,23 @@ private sealed class RegistrationStep(val title: String) {
     object StyleExclusions : RegistrationStep("Style Exclusions")
 
     companion object {
+        private val values = listOf(Account, Physical, BodyType, StylePreferences, StyleExclusions)
+        
         fun fromIndex(index: Int): RegistrationStep = when (index) {
-            1 -> Account
-            2 -> Physical
-            3 -> BodyType
-            4 -> StylePreferences
+            0 -> Account
+            1 -> Physical
+            2 -> BodyType
+            3 -> StylePreferences
             else -> StyleExclusions
+        }
+        
+        fun nextStep(current: RegistrationStep): RegistrationStep {
+            val currentIndex = values.indexOf(current)
+            return if (currentIndex < values.size - 1) {
+                values[currentIndex + 1]
+            } else {
+                current
+            }
         }
     }
 }
@@ -98,113 +109,91 @@ fun RegistrationScreen(
     viewModel: RegistrationViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    var stepIndex by remember { mutableStateOf(1) }
-    var showConfirmDialog by remember { mutableStateOf(false) }
-    
-    val currentStep = remember(stepIndex) { RegistrationStep.fromIndex(stepIndex) }
+    var showConfirmationDialog by remember { mutableStateOf(false) }
+    var currentStep: RegistrationStep by remember { mutableStateOf(RegistrationStep.Account) }
 
-    if (showConfirmDialog) {
+    LaunchedEffect(state.registrationComplete) {
+        if (state.registrationComplete) {
+            navController.navigate("user_summary") {
+                popUpTo("registration") { inclusive = true }
+            }
+        }
+    }
+
+    if (state.error != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.setError(null) },
+            title = { Text("Error") },
+            text = { Text(state.error!!) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.setError(null) }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+    if (showConfirmationDialog) {
         RegistrationConfirmationDialog(
             currentStep = currentStep,
             onConfirm = {
-                showConfirmDialog = false
-                if (currentStep is RegistrationStep.StyleExclusions) {
-                    // TODO: Call API to complete registration
-                    navController.navigate("home") {
-                        popUpTo("welcome") { inclusive = true }
-                    }
-                } else {
-                    stepIndex++
+                showConfirmationDialog = false
+                when (currentStep) {
+                    RegistrationStep.StyleExclusions -> viewModel.submitRegistration()
+                    else -> currentStep = RegistrationStep.nextStep(currentStep)
                 }
             },
-            onDismiss = { showConfirmDialog = false }
+            onDismiss = { showConfirmationDialog = false }
         )
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = if (stepIndex > 1) {
-                    { stepIndex-- }
-                } else {
-                    { navController.navigateUp() }
-                }
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = if (stepIndex > 1) "Go back" else "Go back to welcome screen"
-                )
-            }
-
-            Text(
-                text = currentStep.title,
-                style = MaterialTheme.typography.headlineMedium
-            )
-
-            // Spacer for alignment
-            Box(modifier = Modifier.width(48.dp))
-        }
-
         when (currentStep) {
             RegistrationStep.Account -> Step1Content(
                 email = state.email,
                 password = state.password,
-                onEmailChange = { viewModel.updateEmail(it) },
-                onPasswordChange = { viewModel.updatePassword(it) },
-                onNext = { 
-                    if (state.email.isNotBlank() && state.password.isNotBlank()) {
-                        showConfirmDialog = true
-                    }
-                }
+                onEmailChange = viewModel::updateEmail,
+                onPasswordChange = viewModel::updatePassword,
+                onNext = { showConfirmationDialog = true }
             )
             RegistrationStep.Physical -> Step2Content(
                 height = state.height,
                 weight = state.weight,
                 eyeColor = state.eyeColor,
                 hairColor = state.hairColor,
-                onHeightChange = { viewModel.updateHeight(it) },
-                onWeightChange = { viewModel.updateWeight(it) },
-                onEyeColorChange = { viewModel.updateEyeColor(it) },
-                onHairColorChange = { viewModel.updateHairColor(it) },
-                onNext = { 
-                    if (state.height.isNotBlank() && state.weight.isNotBlank()) {
-                        showConfirmDialog = true
-                    }
-                }
+                onHeightChange = viewModel::updateHeight,
+                onWeightChange = viewModel::updateWeight,
+                onEyeColorChange = viewModel::updateEyeColor,
+                onHairColorChange = viewModel::updateHairColor,
+                onNext = { showConfirmationDialog = true }
             )
             RegistrationStep.BodyType -> BodyTypeSelectionStep(
                 selectedBodyType = state.bodyType,
                 onBodyTypeSelected = { 
                     viewModel.updateBodyType(it)
-                    if (it.isNotBlank()) {
-                        showConfirmDialog = true
-                    }
+                    showConfirmationDialog = true
                 }
             )
             RegistrationStep.StylePreferences -> Step4Content(
                 stylePreferences = state.stylePreferences,
-                onStylePreferencesChange = { viewModel.updateStylePreferences(it) },
-                onNext = { 
-                    if (state.stylePreferences.isNotEmpty()) {
-                        showConfirmDialog = true
-                    }
-                }
+                onStylePreferencesChange = viewModel::updateStylePreferences,
+                onNext = { showConfirmationDialog = true }
             )
             RegistrationStep.StyleExclusions -> Step5Content(
                 styleExclusions = state.styleExclusions,
-                onStyleExclusionsChange = { viewModel.updateStyleExclusions(it) },
-                onFinish = { showConfirmDialog = true }
+                onStyleExclusionsChange = viewModel::updateStyleExclusions,
+                onFinish = { showConfirmationDialog = true }
+            )
+        }
+
+        if (state.isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.padding(16.dp)
             )
         }
     }

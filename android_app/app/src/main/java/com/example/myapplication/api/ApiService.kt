@@ -1,9 +1,7 @@
 package com.example.myapplication.api
 
 import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.POST
-import retrofit2.http.Path
+import retrofit2.http.*
 
 data class UserAuthRequest(
     val email: String,
@@ -36,6 +34,20 @@ data class StyleExclusionsRequest(
     val excludedColors: List<String>
 )
 
+data class UserProfileResponse(
+    val email: String,
+    val height: String,
+    val weight: String,
+    val bodyType: String,
+    val eyeColor: String,
+    val hairColor: String,
+    val shirtSize: String,
+    val pantsSize: String,
+    val shoeSize: String,
+    val stylePreferences: List<String>,
+    val styleExclusions: List<String>
+)
+
 interface ApiService {
     @POST("auth/register/step1")
     suspend fun registerStep1(
@@ -65,4 +77,9 @@ interface ApiService {
         @Path("email") email: String,
         @Body request: StyleExclusionsRequest
     ): Response<Map<String, String>>
+
+    @GET("auth/profile")
+    suspend fun getCurrentUser(
+        @Header("Authorization") authToken: String
+    ): Response<UserProfileResponse>
 }

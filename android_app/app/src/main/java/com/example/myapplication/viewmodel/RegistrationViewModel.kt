@@ -1,9 +1,12 @@
 package com.example.myapplication.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.myapplication.api.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 data class RegistrationState(
     val email: String = "",
@@ -19,7 +22,8 @@ data class RegistrationState(
     val stylePreferences: List<String> = emptyList(),
     val styleExclusions: List<String> = emptyList(),
     val error: String? = null,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val registrationComplete: Boolean = false
 )
 
 class RegistrationViewModel : ViewModel() {
@@ -80,5 +84,90 @@ class RegistrationViewModel : ViewModel() {
 
     fun setLoading(isLoading: Boolean) {
         _state.value = _state.value.copy(isLoading = isLoading)
+    }
+
+    fun submitRegistration() {
+        viewModelScope.launch {
+            try {
+                setLoading(true)
+                
+                // Step 1: Register credentials
+                val step1Response = NetworkModule.apiService.registerStep1(
+                    UserAuthRequest(
+                        email = state.value.email,
+                        password = state.value.password
+                    )
+                )
+                if (!step1Response.isSuccessful) {
+                    throw Exception("Failed to register credentials")
+                }
+
+                // Step 2: Physical characteristics
+                val step2Response = NetworkModule.apiService.registerStep2(
+                    email = state.value.email,
+                    request = PhysicalCharacteristicsRequest(
+                        bodyType = state.value.bodyType,
+                        eyeColor = state.value.eyeColor,
+                        hairColor = state.value.hairColor,
+                        height = state.value.height.toFloatOrNull() ?: 0f,
+                        weight = state.value.weight.toFloatOrNull() ?: 0f
+                    )
+                )
+                if (!step2Response.isSuccessful) {
+                    throw Exception("Failed to register physical characteristics")
+                }
+
+                // Step 3: Clothing sizes
+                val step3Response = NetworkModule.apiService.registerStep3(
+                    email = state.value.email,
+                    request = ClothingSizesRequest(
+                        topsSize = state.value.shirtSize,
+                        bottomsSize = state.value.pantsSize,
+                        braSize = "" // Optional, can be added later if needed
+                    )
+                )
+                if (!step3Response.isSuccessful) {
+                    throw Exception("Failed to register clothing sizes")
+                }
+
+                // Step 4: Style preferences
+                val step4Response = NetworkModule.apiService.registerStep4(
+                    email = state.value.email,
+                    request = StyleFocusRequest(
+                        workFocus = 1, // Default values, can be customized later
+                        freeTimeFocus = 1,
+                        eveningFocus = 1,
+                        budgetPreference = 1
+                    )
+                )
+                if (!step4Response.isSuccessful) {
+                    throw Exception("Failed to register style preferences")
+                }
+
+                // Step 5: Style exclusions
+                val step5Response = NetworkModule.apiService.registerStep5(
+                    email = state.value.email,
+                    request = StyleExclusionsRequest(
+                        excludedStyles = state.value.styleExclusions,
+                        excludedColors = emptyList() // Can be added later if needed
+                    )
+                )
+                if (!step5Response.isSuccessful) {
+                    throw Exception("Failed to register style exclusions")
+                }
+
+                // Registration successful
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    error = null,
+                    registrationComplete = true
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    error = e.message ?: "Registration failed"
+                )
+            }
+        }
     }
 }
