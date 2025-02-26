@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.myapplication.ui.registration.RegistrationScreen
 import com.example.myapplication.ui.welcome.WelcomeScreen
+import com.example.myapplication.ui.login.LoginScreen
 
 @Composable
 fun HomeScreen() {
@@ -44,15 +45,18 @@ class MainActivity : ComponentActivity() {
                 composable("registration") {
                     RegistrationScreen(
                         onRegistrationComplete = {
-                            navController.navigate("home")
+                            navController.navigate("welcome") {
+                                popUpTo("welcome") { inclusive = true }
+                            }
                         }
                     )
                 }
                 composable("login") {
                     com.example.myapplication.ui.login.LoginScreen(
                         onLoginClick = { email: String, password: String ->
-                            // Handle login success
-                            navController.navigate("home")
+                            navController.navigate("home") {
+                                popUpTo("welcome") { inclusive = true }
+                            }
                         }
                     )
                 }
