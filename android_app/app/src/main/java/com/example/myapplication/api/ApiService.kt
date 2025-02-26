@@ -1,82 +1,61 @@
 package com.example.myapplication.api
 
+import com.google.gson.annotations.SerializedName
 import retrofit2.Response
 import retrofit2.http.*
 
-data class UserAuthRequest(
+data class UserRegistrationRequest(
     val email: String,
-    val password: String
-)
-
-data class PhysicalCharacteristicsRequest(
-    val bodyType: String,
-    val eyeColor: String,
-    val hairColor: String,
+    val password: String,
+    @SerializedName("body_type") val bodyType: String,
+    @SerializedName("eye_color") val eyeColor: String,
+    @SerializedName("hair_color") val hairColor: String,
     val height: Float,
-    val weight: Float
-)
-
-data class ClothingSizesRequest(
-    val topsSize: String,
-    val bottomsSize: String,
-    val braSize: String
-)
-
-data class StyleFocusRequest(
-    val workFocus: Int,
-    val freeTimeFocus: Int,
-    val eveningFocus: Int,
-    val budgetPreference: Int
-)
-
-data class StyleExclusionsRequest(
-    val excludedStyles: List<String>,
-    val excludedColors: List<String>
+    val weight: Float,
+    @SerializedName("tops_size") val topsSize: String,
+    @SerializedName("bottoms_size") val bottomsSize: String,
+    @SerializedName("bra_size") val braSize: String,
+    @SerializedName("work_focus") val workFocus: Int,
+    @SerializedName("free_time_focus") val freeTimeFocus: Int,
+    @SerializedName("evening_focus") val eveningFocus: Int,
+    @SerializedName("budget_preference") val budgetPreference: Int,
+    @SerializedName("excluded_styles") val excludedStyles: List<String>,
+    @SerializedName("excluded_colors") val excludedColors: List<String>
 )
 
 data class UserProfileResponse(
     val email: String,
     val height: String,
     val weight: String,
+    @SerializedName("body_type")
     val bodyType: String,
+    @SerializedName("eye_color")
     val eyeColor: String,
+    @SerializedName("hair_color")
     val hairColor: String,
-    val shirtSize: String,
-    val pantsSize: String,
-    val shoeSize: String,
-    val stylePreferences: List<String>,
-    val styleExclusions: List<String>
+    @SerializedName("tops_size")
+    val topsSize: String,
+    @SerializedName("bottoms_size")
+    val bottomsSize: String,
+    @SerializedName("bra_size")
+    val braSize: String,
+    @SerializedName("work_focus")
+    val workFocus: Int,
+    @SerializedName("free_time_focus")
+    val freeTimeFocus: Int,
+    @SerializedName("evening_focus")
+    val eveningFocus: Int,
+    @SerializedName("budget_preference")
+    val budgetPreference: Int,
+    @SerializedName("excluded_styles")
+    val excludedStyles: List<String>,
+    @SerializedName("excluded_colors")
+    val excludedColors: List<String>
 )
 
 interface ApiService {
-    @POST("auth/register/step1")
-    suspend fun registerStep1(
-        @Body request: UserAuthRequest
-    ): Response<Map<String, String>>
-
-    @POST("auth/register/step2/{email}")
-    suspend fun registerStep2(
-        @Path("email") email: String,
-        @Body request: PhysicalCharacteristicsRequest
-    ): Response<Map<String, String>>
-
-    @POST("auth/register/step3/{email}")
-    suspend fun registerStep3(
-        @Path("email") email: String,
-        @Body request: ClothingSizesRequest
-    ): Response<Map<String, String>>
-
-    @POST("auth/register/step4/{email}")
-    suspend fun registerStep4(
-        @Path("email") email: String,
-        @Body request: StyleFocusRequest
-    ): Response<Map<String, String>>
-
-    @POST("auth/register/step5/{email}")
-    suspend fun registerStep5(
-        @Path("email") email: String,
-        @Body request: StyleExclusionsRequest
-    ): Response<Map<String, String>>
+    @POST("/register")
+    suspend fun register(@Body request: UserRegistrationRequest): Response<Unit>
 
     @GET("auth/profile")
     suspend fun getCurrentUser(

@@ -1,6 +1,4 @@
-from sqlalchemy.orm import relationship
-from .user import User, BodyType, EyeColor, HairColor, ClothingSize
-from .wardrobe import ClothingItem, ClothingCategory
+from sqlalchemy.ext.declarative import declarative_base
+from .user import User
 
-# Update User model with relationship
-User.wardrobe_items = relationship("ClothingItem", back_populates="user")
+Base = declarative_base()

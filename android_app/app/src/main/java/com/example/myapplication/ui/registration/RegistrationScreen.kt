@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.example.myapplication.ui.registration
 
 import androidx.compose.foundation.layout.*
@@ -18,30 +20,21 @@ import androidx.navigation.NavController
 import com.example.myapplication.viewmodel.RegistrationViewModel
 
 private sealed class RegistrationStep(val title: String) {
-    object Account : RegistrationStep("Create Account")
-    object Physical : RegistrationStep("Physical Characteristics")
+    object Account : RegistrationStep("Account")
+    object Physical : RegistrationStep("Physical")
     object BodyType : RegistrationStep("Body Type")
+    object ClothingSize : RegistrationStep("Clothing Size")
     object StylePreferences : RegistrationStep("Style Preferences")
     object StyleExclusions : RegistrationStep("Style Exclusions")
 
     companion object {
-        private val values = listOf(Account, Physical, BodyType, StylePreferences, StyleExclusions)
-        
-        fun fromIndex(index: Int): RegistrationStep = when (index) {
-            0 -> Account
-            1 -> Physical
-            2 -> BodyType
-            3 -> StylePreferences
-            else -> StyleExclusions
-        }
-        
-        fun nextStep(current: RegistrationStep): RegistrationStep {
-            val currentIndex = values.indexOf(current)
-            return if (currentIndex < values.size - 1) {
-                values[currentIndex + 1]
-            } else {
-                current
-            }
+        fun nextStep(current: RegistrationStep): RegistrationStep = when (current) {
+            Account -> Physical
+            Physical -> BodyType
+            BodyType -> ClothingSize
+            ClothingSize -> StylePreferences
+            StylePreferences -> StyleExclusions
+            StyleExclusions -> StyleExclusions
         }
     }
 }
@@ -58,18 +51,19 @@ private fun RegistrationConfirmationDialog(
         text = { 
             Text(
                 when (currentStep) {
-                    is RegistrationStep.Account -> "Are your login credentials correct?"
-                    is RegistrationStep.Physical -> "Are your physical characteristics correct?"
-                    is RegistrationStep.BodyType -> "Is this your body type?"
-                    is RegistrationStep.StylePreferences -> "Are these your style preferences?"
-                    is RegistrationStep.StyleExclusions -> "Are these your style exclusions correct? Ready to complete registration?"
+                    RegistrationStep.Account -> "Are your login credentials correct?"
+                    RegistrationStep.Physical -> "Are your physical characteristics correct?"
+                    RegistrationStep.BodyType -> "Is this your body type?"
+                    RegistrationStep.ClothingSize -> "Is this your clothing size?"
+                    RegistrationStep.StylePreferences -> "Are these your style preferences?"
+                    RegistrationStep.StyleExclusions -> "Are these your style exclusions correct? Ready to complete registration?"
                 }
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
-                    if (currentStep is RegistrationStep.StyleExclusions) 
+                    if (currentStep == RegistrationStep.StyleExclusions) 
                         "Yes, Complete Registration" 
                     else 
                         "Yes, Continue"
@@ -105,97 +99,112 @@ private fun NavigationButton(
 
 @Composable
 fun RegistrationScreen(
-    navController: NavController,
-    viewModel: RegistrationViewModel = viewModel()
+    viewModel: RegistrationViewModel = viewModel(),
+    onRegistrationComplete: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    var showConfirmationDialog by remember { mutableStateOf(false) }
-    var currentStep: RegistrationStep by remember { mutableStateOf(RegistrationStep.Account) }
+    var currentStep by remember { mutableStateOf<RegistrationStep>(RegistrationStep.Account) }
+    var showConfirmDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.registrationComplete) {
-        if (state.registrationComplete) {
-            navController.navigate("user_summary") {
-                popUpTo("registration") { inclusive = true }
+    if (state.registrationComplete) {
+        LaunchedEffect(Unit) {
+            onRegistrationComplete()
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        when (currentStep) {
+            RegistrationStep.Account -> {
+                Step1Content(
+                    email = state.email,
+                    password = state.password,
+                    onEmailChange = { viewModel.updateField("email", it) },
+                    onPasswordChange = { viewModel.updateField("password", it) },
+                    onNext = { showConfirmDialog = true }
+                )
+            }
+            RegistrationStep.Physical -> {
+                Step2Content(
+                    height = state.height,
+                    weight = state.weight,
+                    eyeColor = state.eyeColor,
+                    hairColor = state.hairColor,
+                    onHeightChange = { viewModel.updateField("height", it) },
+                    onWeightChange = { viewModel.updateField("weight", it) },
+                    onEyeColorChange = { viewModel.updateField("eyeColor", it) },
+                    onHairColorChange = { viewModel.updateField("hairColor", it) },
+                    onNext = { showConfirmDialog = true }
+                )
+            }
+            RegistrationStep.BodyType -> {
+                BodyTypeSelectionStep(
+                    selectedBodyType = state.bodyType,
+                    onBodyTypeSelected = { viewModel.updateField("bodyType", it) },
+                    onNext = { showConfirmDialog = true }
+                )
+            }
+            RegistrationStep.ClothingSize -> {
+                Step3Content(
+                    topsSize = state.topsSize,
+                    bottomsSize = state.bottomsSize,
+                    braSize = state.braSize,
+                    onTopsChange = { viewModel.updateField("topsSize", it) },
+                    onBottomsChange = { viewModel.updateField("bottomsSize", it) },
+                    onBraChange = { viewModel.updateField("braSize", it) },
+                    onNext = { showConfirmDialog = true }
+                )
+            }
+            RegistrationStep.StylePreferences -> {
+                Step4Content(
+                    workFocus = state.workFocus,
+                    freeTimeFocus = state.freeTimeFocus,
+                    eveningFocus = state.eveningFocus,
+                    budgetPreference = state.budgetPreference,
+                    onWorkFocusChange = { viewModel.updateNumericField("workFocus", it) },
+                    onFreeTimeFocusChange = { viewModel.updateNumericField("freeTimeFocus", it) },
+                    onEveningFocusChange = { viewModel.updateNumericField("eveningFocus", it) },
+                    onBudgetPreferenceChange = { viewModel.updateNumericField("budgetPreference", it) },
+                    onNext = { showConfirmDialog = true }
+                )
+            }
+            RegistrationStep.StyleExclusions -> {
+                Step5Content(
+                    excludedStyles = state.excludedStyles,
+                    excludedColors = state.excludedColors,
+                    onExcludedStylesChange = viewModel::updateExcludedStyles,
+                    onExcludedColorsChange = viewModel::updateExcludedColors,
+                    onFinish = { showConfirmDialog = true }
+                )
             }
         }
+    }
+
+    if (showConfirmDialog) {
+        RegistrationConfirmationDialog(
+            currentStep = currentStep,
+            onConfirm = {
+                showConfirmDialog = false
+                if (currentStep == RegistrationStep.StyleExclusions) {
+                    viewModel.submitRegistration(onRegistrationComplete)
+                } else {
+                    currentStep = RegistrationStep.nextStep(currentStep)
+                }
+            },
+            onDismiss = { showConfirmDialog = false }
+        )
     }
 
     if (state.error != null) {
         AlertDialog(
-            onDismissRequest = { viewModel.setError(null) },
+            onDismissRequest = viewModel::clearError,
             title = { Text("Error") },
             text = { Text(state.error!!) },
             confirmButton = {
-                TextButton(onClick = { viewModel.setError(null) }) {
+                TextButton(onClick = viewModel::clearError) {
                     Text("OK")
                 }
             }
         )
-    }
-
-    if (showConfirmationDialog) {
-        RegistrationConfirmationDialog(
-            currentStep = currentStep,
-            onConfirm = {
-                showConfirmationDialog = false
-                when (currentStep) {
-                    RegistrationStep.StyleExclusions -> viewModel.submitRegistration()
-                    else -> currentStep = RegistrationStep.nextStep(currentStep)
-                }
-            },
-            onDismiss = { showConfirmationDialog = false }
-        )
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        when (currentStep) {
-            RegistrationStep.Account -> Step1Content(
-                email = state.email,
-                password = state.password,
-                onEmailChange = viewModel::updateEmail,
-                onPasswordChange = viewModel::updatePassword,
-                onNext = { showConfirmationDialog = true }
-            )
-            RegistrationStep.Physical -> Step2Content(
-                height = state.height,
-                weight = state.weight,
-                eyeColor = state.eyeColor,
-                hairColor = state.hairColor,
-                onHeightChange = viewModel::updateHeight,
-                onWeightChange = viewModel::updateWeight,
-                onEyeColorChange = viewModel::updateEyeColor,
-                onHairColorChange = viewModel::updateHairColor,
-                onNext = { showConfirmationDialog = true }
-            )
-            RegistrationStep.BodyType -> BodyTypeSelectionStep(
-                selectedBodyType = state.bodyType,
-                onBodyTypeSelected = { 
-                    viewModel.updateBodyType(it)
-                    showConfirmationDialog = true
-                }
-            )
-            RegistrationStep.StylePreferences -> Step4Content(
-                stylePreferences = state.stylePreferences,
-                onStylePreferencesChange = viewModel::updateStylePreferences,
-                onNext = { showConfirmationDialog = true }
-            )
-            RegistrationStep.StyleExclusions -> Step5Content(
-                styleExclusions = state.styleExclusions,
-                onStyleExclusionsChange = viewModel::updateStyleExclusions,
-                onFinish = { showConfirmationDialog = true }
-            )
-        }
-
-        if (state.isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.padding(16.dp)
-            )
-        }
     }
 }
 
@@ -234,7 +243,6 @@ fun Step1Content(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step2Content(
     height: String,
@@ -274,7 +282,7 @@ fun Step2Content(
                     DropdownMenuItem(
                         text = { Text("$h cm") },
                         onClick = {
-                            onHeightChange("$h")
+                            onHeightChange(h.toString())
                             heightExpanded = false
                         }
                     )
@@ -305,7 +313,7 @@ fun Step2Content(
                     DropdownMenuItem(
                         text = { Text("$w kg") },
                         onClick = {
-                            onWeightChange("$w")
+                            onWeightChange(w.toString())
                             weightExpanded = false
                         }
                     )
@@ -383,16 +391,115 @@ fun Step2Content(
 }
 
 @Composable
-fun BodyTypeSelectionStep(
-    selectedBodyType: String,
-    onBodyTypeSelected: (String) -> Unit
+fun Step3Content(
+    topsSize: String,
+    bottomsSize: String,
+    braSize: String,
+    onTopsChange: (String) -> Unit,
+    onBottomsChange: (String) -> Unit,
+    onBraChange: (String) -> Unit,
+    onNext: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Tops Size Picker
+        var topsExpanded by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = topsExpanded,
+            onExpandedChange = { topsExpanded = !topsExpanded }
+        ) {
+            OutlinedTextField(
+                value = topsSize,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Tops Size") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = topsExpanded,
+                onDismissRequest = { topsExpanded = false }
+            ) {
+                listOf("XS", "S", "M", "L", "XL", "XXL").forEach { size ->
+                    DropdownMenuItem(
+                        text = { Text(size) },
+                        onClick = {
+                            onTopsChange(size)
+                            topsExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        // Bottoms Size Picker
+        var bottomsExpanded by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = bottomsExpanded,
+            onExpandedChange = { bottomsExpanded = !bottomsExpanded }
+        ) {
+            OutlinedTextField(
+                value = bottomsSize,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Bottoms Size") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = bottomsExpanded,
+                onDismissRequest = { bottomsExpanded = false }
+            ) {
+                listOf("XS", "S", "M", "L", "XL", "XXL").forEach { size ->
+                    DropdownMenuItem(
+                        text = { Text(size) },
+                        onClick = {
+                            onBottomsChange(size)
+                            bottomsExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        // Bra Size (Optional)
+        OutlinedTextField(
+            value = braSize,
+            onValueChange = onBraChange,
+            label = { Text("Bra Size (Optional)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        NavigationButton(
+            onClick = onNext,
+            text = "Next"
+        )
+    }
+}
+
+@Composable
+fun BodyTypeSelectionStep(
+    selectedBodyType: String,
+    onBodyTypeSelected: (String) -> Unit,
+    onNext: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         Text(
-            text = "Select your body type:",
+            text = "Select your body type",
+            style = MaterialTheme.typography.headlineSmall
+        )
+        
+        Text(
+            text = "This helps us recommend clothes that flatter your shape",
             style = MaterialTheme.typography.bodyLarge
         )
 
@@ -427,134 +534,246 @@ fun BodyTypeSelectionStep(
                 }
             }
         }
+
+        NavigationButton(
+            onClick = onNext,
+            text = "Next",
+            enabled = selectedBodyType.isNotEmpty()
+        )
+    }
+}
+
+@Composable
+fun ClothingSizeSelectionStep(
+    selectedClothingSize: String,
+    onClothingSizeSelected: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Select your clothing size:",
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        var expanded by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded }
+        ) {
+            OutlinedTextField(
+                value = selectedClothingSize,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Clothing Size") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                listOf(
+                    "XS" to "Extra Small",
+                    "S" to "Small",
+                    "M" to "Medium",
+                    "L" to "Large",
+                    "XL" to "Extra Large",
+                    "XXL" to "Double Extra Large"
+                ).forEach { (size, description) ->
+                    DropdownMenuItem(
+                        text = { Text(description) },
+                        onClick = {
+                            onClothingSizeSelected(size)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 fun Step4Content(
-    stylePreferences: List<String>,
-    onStylePreferencesChange: (List<String>) -> Unit,
+    workFocus: Int,
+    freeTimeFocus: Int,
+    eveningFocus: Int,
+    budgetPreference: Int,
+    onWorkFocusChange: (Int) -> Unit,
+    onFreeTimeFocusChange: (Int) -> Unit,
+    onEveningFocusChange: (Int) -> Unit,
+    onBudgetPreferenceChange: (Int) -> Unit,
     onNext: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "What's your preferred style?",
+            text = "Style Focus",
             style = MaterialTheme.typography.headlineMedium
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val styleOptions = listOf(
-            "Casual", "Business", "Formal", "Sporty", 
-            "Bohemian", "Minimalist", "Vintage", "Streetwear",
-            "Romantic", "Edgy"
+        // Work Focus Slider
+        Text("Work Focus")
+        Slider(
+            value = workFocus.toFloat(),
+            onValueChange = { onWorkFocusChange(it.toInt()) },
+            valueRange = 1f..10f,
+            steps = 8
         )
 
-        styleOptions.forEach { style ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = stylePreferences.contains(style),
-                    onCheckedChange = { checked ->
-                        val newPreferences = if (checked) {
-                            stylePreferences + style
-                        } else {
-                            stylePreferences - style
-                        }
-                        onStylePreferencesChange(newPreferences)
-                    }
-                )
-                Text(
-                    text = style,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-        }
+        // Free Time Focus Slider
+        Text("Free Time Focus")
+        Slider(
+            value = freeTimeFocus.toFloat(),
+            onValueChange = { onFreeTimeFocusChange(it.toInt()) },
+            valueRange = 1f..10f,
+            steps = 8
+        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        // Evening Focus Slider
+        Text("Evening Focus")
+        Slider(
+            value = eveningFocus.toFloat(),
+            onValueChange = { onEveningFocusChange(it.toInt()) },
+            valueRange = 1f..10f,
+            steps = 8
+        )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            NavigationButton(
-                onClick = onNext,
-                text = "Next"
-            )
-        }
+        // Budget Preference
+        OutlinedTextField(
+            value = budgetPreference.toString(),
+            onValueChange = { 
+                it.toIntOrNull()?.let { value ->
+                    if (value > 0) onBudgetPreferenceChange(value)
+                }
+            },
+            label = { Text("Monthly Budget") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        NavigationButton(
+            onClick = onNext,
+            text = "Next"
+        )
     }
 }
 
 @Composable
 fun Step5Content(
-    styleExclusions: List<String>,
-    onStyleExclusionsChange: (List<String>) -> Unit,
+    excludedStyles: List<String>,
+    excludedColors: List<String>,
+    onExcludedStylesChange: (List<String>) -> Unit,
+    onExcludedColorsChange: (List<String>) -> Unit,
     onFinish: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Text(
-            text = "What styles would you prefer to avoid?",
+            text = "Style Exclusions",
             style = MaterialTheme.typography.headlineMedium
         )
 
         Text(
-            text = "(Optional) Select any styles you don't want to see",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = "Select styles you want to exclude:",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 16.dp)
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val styleOptions = listOf(
-            "Overly Formal", "Too Casual", "Flashy", "Conservative", 
-            "Vintage", "Ultra Modern", "Sporty", "Business Wear",
-            "Bohemian", "Avant-garde"
-        )
-
-        styleOptions.forEach { style ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = styleExclusions.contains(style),
-                    onCheckedChange = { checked ->
-                        val newExclusions = if (checked) {
-                            styleExclusions + style
-                        } else {
-                            styleExclusions - style
+        
+        Column {
+            listOf(
+                "Casual", "Business", "Formal", "Sporty",
+                "Bohemian", "Minimalist", "Vintage", "Streetwear"
+            ).forEach { style ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = excludedStyles.contains(style),
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                onExcludedStylesChange(excludedStyles + listOf(style))
+                            } else {
+                                onExcludedStylesChange(excludedStyles.filter { it != style })
+                            }
                         }
-                        onStyleExclusionsChange(newExclusions)
-                    }
-                )
-                Text(
-                    text = style,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
+                    )
+                    Text(text = style)
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Select colors you want to exclude:",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        
+        Column {
+            listOf(
+                "Black", "White", "Red", "Blue", "Green",
+                "Yellow", "Purple", "Pink", "Orange", "Brown"
+            ).forEach { color ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = excludedColors.contains(color),
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                onExcludedColorsChange(excludedColors + listOf(color))
+                            } else {
+                                onExcludedColorsChange(excludedColors.filter { it != color })
+                            }
+                        }
+                    )
+                    Text(text = color)
+                }
+            }
+        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        var showConfirmDialog by remember { mutableStateOf(false) }
+
+        Button(
+            onClick = { showConfirmDialog = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            NavigationButton(
-                onClick = onFinish,
-                text = "Complete Registration"
+            Text("Finish Registration")
+        }
+
+        if (showConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showConfirmDialog = false },
+                title = { Text("Confirm Registration") },
+                text = { Text("Are you sure you want to complete registration with your selected preferences?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showConfirmDialog = false
+                        onFinish()
+                    }) {
+                        Text("Yes")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirmDialog = false }) {
+                        Text("No")
+                    }
+                }
             )
         }
     }
