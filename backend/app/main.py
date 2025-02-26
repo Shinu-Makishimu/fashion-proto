@@ -69,6 +69,34 @@ async def register(request: Request, db: Session = Depends(get_db)):
         print(error_trace)
         raise HTTPException(status_code=400, detail=str(e))
 
+@app.post("/login")
+async def login(request: Request, db: Session = Depends(get_db)):
+    try:
+        data = await request.json()
+        print("\nReceived login attempt for email:", data["email"])
+        
+        # Find user by email
+        user = db.query(User).filter(User.email == data["email"]).first()
+        
+        # Check if user exists and password matches
+        if not user:
+            print(f"User not found: {data['email']}")
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        if user.hashed_password != data["password"]:  # Direct password comparison for prototype
+            print(f"Invalid password for user: {data['email']}")
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+
+        print(f"Login successful for user: {data['email']}")
+        return {"message": "Login successful"}
+        
+    except KeyError as e:
+        print(f"Missing field in login request: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Missing required field: {str(e)}")
+    except Exception as e:
+        print(f"Login error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
 @app.get("/")
 async def root():
     return {"message": "Welcome to Fashion App API"}

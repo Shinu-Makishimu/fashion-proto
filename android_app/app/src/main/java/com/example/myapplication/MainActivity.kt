@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.myapplication.ui.registration.RegistrationScreen
+import com.example.myapplication.ui.welcome.WelcomeScreen
 
 @Composable
 fun HomeScreen() {
@@ -29,10 +30,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val navController = rememberNavController()
-            NavHost(navController = navController, startDestination = "registration") {
+            NavHost(navController = navController, startDestination = "welcome") {
+                composable("welcome") {
+                    WelcomeScreen(
+                        onSignUpClick = {
+                            navController.navigate("registration")
+                        },
+                        onLoginClick = {
+                            navController.navigate("login")
+                        }
+                    )
+                }
                 composable("registration") {
                     RegistrationScreen(
                         onRegistrationComplete = {
+                            navController.navigate("home")
+                        }
+                    )
+                }
+                composable("login") {
+                    com.example.myapplication.ui.login.LoginScreen(
+                        onLoginClick = { email: String, password: String ->
+                            // Handle login success
                             navController.navigate("home")
                         }
                     )

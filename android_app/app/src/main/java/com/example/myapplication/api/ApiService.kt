@@ -3,6 +3,7 @@ package com.example.myapplication.api
 import com.google.gson.annotations.SerializedName
 import retrofit2.Response
 import retrofit2.http.*
+import com.example.myapplication.api.model.LoginRequest
 
 data class UserRegistrationRequest(
     val email: String,
@@ -56,6 +57,9 @@ data class UserProfileResponse(
 interface ApiService {
     @POST("/register")
     suspend fun register(@Body request: UserRegistrationRequest): Response<Unit>
+
+    @POST("/login")
+    suspend fun login(@Body request: com.example.myapplication.api.model.LoginRequest): Response<Unit>
 
     @GET("auth/profile")
     suspend fun getCurrentUser(
