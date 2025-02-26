@@ -22,7 +22,8 @@ fun LoginScreen(
 
     LaunchedEffect(loginState) {
         if (loginState is LoginViewModel.LoginState.Success) {
-            onLoginClick(email, password)
+            val state = loginState as LoginViewModel.LoginState.Success
+            onLoginClick(state.email, state.token)
         }
     }
 
@@ -52,27 +53,27 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Button(
-            onClick = { viewModel.login(email, password) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = loginState !is LoginViewModel.LoginState.Loading
-        ) {
-            if (loginState is LoginViewModel.LoginState.Loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            } else {
-                Text("Login")
-            }
-        }
-
         if (loginState is LoginViewModel.LoginState.Error) {
             Text(
                 text = (loginState as LoginViewModel.LoginState.Error).message,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(vertical = 8.dp)
             )
+        }
+
+        Button(
+            onClick = { viewModel.login(email, password) },
+            enabled = loginState !is LoginViewModel.LoginState.Loading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (loginState is LoginViewModel.LoginState.Loading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                Text("Login")
+            }
         }
     }
 }

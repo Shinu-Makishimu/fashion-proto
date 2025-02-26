@@ -25,8 +25,10 @@ class LoginViewModel : ViewModel() {
             _loginState.value = LoginState.Loading
             try {
                 val response = apiService.login(LoginRequest(email, password))
-                if (response.isSuccessful) {
-                    _loginState.value = LoginState.Success
+                if (response.isSuccessful && response.body() != null) {
+                    val loginResponse = response.body()!!
+                    val token = "${loginResponse.tokenType} ${loginResponse.accessToken}"
+                    _loginState.value = LoginState.Success(email, token)
                 } else {
                     _loginState.value = LoginState.Error("Invalid credentials")
                 }
@@ -39,7 +41,7 @@ class LoginViewModel : ViewModel() {
     sealed class LoginState {
         object Initial : LoginState()
         object Loading : LoginState()
-        object Success : LoginState()
+        data class Success(val email: String, val token: String) : LoginState()
         data class Error(val message: String) : LoginState()
     }
 }

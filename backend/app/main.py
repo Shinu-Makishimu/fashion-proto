@@ -97,6 +97,35 @@ async def login(request: Request, db: Session = Depends(get_db)):
         print(f"Login error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
+@app.get("/auth/profile")
+async def get_user_profile(request: Request, db: Session = Depends(get_db)):
+    try:
+        # For prototype, we'll return the last registered user
+        user = db.query(User).order_by(User.id.desc()).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        return {
+            "email": user.email,
+            "body_type": user.body_type,
+            "eye_color": user.eye_color,
+            "hair_color": user.hair_color,
+            "height": user.height,
+            "weight": user.weight,
+            "tops_size": user.tops_size,
+            "bottoms_size": user.bottoms_size,
+            "bra_size": user.bra_size,
+            "work_focus": user.work_focus,
+            "free_time_focus": user.free_time_focus,
+            "evening_focus": user.evening_focus,
+            "budget_preference": user.budget_preference,
+            "excluded_styles": user.excluded_styles,
+            "excluded_colors": user.excluded_colors
+        }
+    except Exception as e:
+        print(f"Error getting user profile: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
 @app.get("/")
 async def root():
     return {"message": "Welcome to Fashion App API"}

@@ -11,8 +11,8 @@ import kotlinx.coroutines.launch
 
 data class UserState(
     val email: String = "",
-    val height: String = "",
-    val weight: String = "",
+    val height: Float = 0f,
+    val weight: Float = 0f,
     val eyeColor: String = "",
     val hairColor: String = "",
     val bodyType: String = "",
@@ -34,9 +34,11 @@ class UserViewModel : ViewModel() {
     val userState: StateFlow<UserState> = _userState.asStateFlow()
 
     private var authToken: String? = null
+    private var userEmail: String? = null
 
-    fun setAuthToken(token: String) {
+    fun setAuthToken(token: String, email: String) {
         authToken = token
+        userEmail = email
         fetchUserProfile()
     }
 
@@ -50,14 +52,15 @@ class UserViewModel : ViewModel() {
                 _userState.value = _userState.value.copy(isLoading = true)
                 
                 val token = authToken ?: throw Exception("No auth token")
-                val response = NetworkModule.apiService.getCurrentUser("Bearer $token")
+                val email = userEmail ?: throw Exception("No user email")
+                val response = NetworkModule.apiService.getCurrentUser("Bearer $token", email)
                 
                 if (response.isSuccessful) {
                     response.body()?.let { profile ->
                         _userState.value = UserState(
                             email = profile.email,
-                            height = profile.height,
-                            weight = profile.weight,
+                            height = profile.height.toFloat(),
+                            weight = profile.weight.toFloat(),
                             eyeColor = profile.eyeColor,
                             hairColor = profile.hairColor,
                             bodyType = profile.bodyType,
@@ -87,6 +90,7 @@ class UserViewModel : ViewModel() {
 
     fun clearUser() {
         authToken = null
+        userEmail = null
         _userState.value = UserState()
     }
 }
